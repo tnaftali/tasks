@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { addDays, addInterval, nextDate, nextMonday, normalize, parseBackup, sig, spawnMissed, linkFallback, resetEvening, today, whenLabel } from "./logic.js";
+import { addDays, addInterval, nextDate, nextMonday, normalize, parseBackup, sig, spawnMissed, linkFallback, today, whenLabel } from "./logic.js";
 
 test("addInterval: days, weeks, months, years, month-end clamp, leap day", () => {
   assert.equal(addInterval("2026-11-05", 3, "day"), "2026-11-08");
@@ -130,11 +130,10 @@ test("deadline: kept without a date, bad values removed, shifts with a repeat", 
   assert.deepEqual(t.map((x) => [x.id, x.date, x.dl]), [["r", "2026-11-14", "2026-11-16"], ["r@2026-11-12", "2026-11-12", "2026-11-14"], ["r@2026-11-13", "2026-11-13", "2026-11-15"]]);
 });
 
-test("resetEvening: only a past day loses the evening flag", () => {
-  const t = [{ id: "a", ev: true, date: "2026-11-15" }, { id: "b", ev: true, date: "2026-11-16" }, { id: "c", ev: true, date: "2026-11-17" }];
-  assert.equal(resetEvening(t, "2026-11-16"), true);
-  assert.deepEqual(t.map((x) => !!x.ev), [false, true, true]);
-  assert.equal(resetEvening(t, "2026-11-16"), false);
+test("evening sticks: a missed day's copy and the repeat itself keep it", () => {
+  const t = [{ id: "m", text: "Tomar magnesio", done: false, u: 1, date: "2026-11-14", ev: true, rep: { n: 1, unit: "day", mode: "schedule" } }];
+  spawnMissed(t, {}, "2026-11-16");
+  assert.ok(t.every((x) => x.ev), "every copy and the repeat stay in the evening");
 });
 
 test("linkFallback: kind of page for a login-walled link", () => {

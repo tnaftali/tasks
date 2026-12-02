@@ -110,12 +110,8 @@ export function spawnMissed(tasks, tomb, now) {
   return changed;
 }
 
-// "This evening" lasts one day: a task that rolled over lands in plain Today. No `u` bump: every device does the same reset.
-export function resetEvening(tasks, now) {
-  let changed = false;
-  for (const t of tasks) if (t.ev && (!t.date || t.date < now)) { delete t.ev; changed = true; }
-  return changed;
-}
+// "Evening" (t.ev) is never cleared by the app: a task stays in the evening, across days and repeats, until you move it out
+// (drag it to the day's list, pick "Today" in the date menu, or take its date away).
 
 // "Today" covers overdue too: late tasks roll forward with no warning.
 export function whenLabel(t, now) {

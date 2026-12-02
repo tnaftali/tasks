@@ -1,4 +1,4 @@
-import { addDays, cleanBin, cleanCals, label, linkFallback, linkify, merge, move, newId, daysBetween, nextDate, nextMonday, normalize, spawnMissed, resetEvening, parseBackup, parseLists, sig, today, whenLabel } from "./logic.js";
+import { addDays, cleanBin, cleanCals, label, linkFallback, linkify, merge, move, newId, daysBetween, nextDate, nextMonday, normalize, spawnMissed, parseBackup, parseLists, sig, today, whenLabel } from "./logic.js";
 import { fromCapture, parseOn, parseWhen } from "./nl.js";
 import { expand, onDay, span } from "./cal.js";
 import { VAPID_PUBLIC, ackInbox, captureUrl, derive, fetchCal, fetchTitle, newCode, parseCode, pullInbox, putReminders, sync } from "./sync.js";
@@ -385,7 +385,7 @@ let drawn = 0; // when the list was last drawn
 function render() {
   // Missed repeats become their own tasks, but with sync on only once this session has pulled the latest data: a device opened after
   // a few days must not spawn days another device already ticked off. merge() drops such copies too; this keeps them from flashing up.
-  if (((!code || pulled) && spawnMissed(tasks, meta.tomb, today())) | resetEvening(tasks, today())) { save(); queue(); }
+  if ((!code || pulled) && spawnMissed(tasks, meta.tomb, today())) { save(); queue(); }
   drawn = now();
   const td = (day = today());
   if (isArea() && !(cur() && (!vSub() || cur().subs.some((s) => s.id === vSub())))) view = "today"; // that area or subarea was deleted, here or on another device
