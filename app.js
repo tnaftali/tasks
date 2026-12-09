@@ -1,4 +1,4 @@
-import { addDays, cleanBin, cleanCals, label, linkFallback, linkify, merge, move, newId, daysBetween, nextDate, nextMonday, normalize, spawnMissed, parseBackup, parseLists, sig, today, whenLabel } from "./logic.js";
+import { addDays, cleanBin, cleanCals, cleanUi, label, linkFallback, linkify, merge, move, newId, daysBetween, nextDate, nextMonday, normalize, spawnMissed, parseBackup, parseLists, sig, today, whenLabel } from "./logic.js";
 import { fromCapture, parseOn, parseWhen } from "./nl.js";
 import { expand, onDay, span } from "./cal.js";
 import { VAPID_PUBLIC, ackInbox, captureUrl, derive, fetchCal, fetchTitle, newCode, parseCode, pullInbox, putReminders, sync } from "./sync.js";
@@ -18,6 +18,8 @@ try { view = localStorage.getItem(VIEW) || "today"; } catch {}
 const FOLD = "braindump.folded"; // collapsed headings, by id
 const folded = new Set();
 try { for (const id of JSON.parse(localStorage.getItem(FOLD) ?? "[]")) folded.add(id); } catch {}
+// Folds sync in meta.ui (see cleanUi in logic.js). A device that has none yet starts from what it saved on its own before, at u 0:
+// that never beats a fold made anywhere since, and a tie keeps each device's own, so the first sync wipes nothing.
 const REM = "braindump.rem"; // reminders are on for this device
 let remOn = false, remSent = "", remTimer = 0;
 try { remOn = !!localStorage.getItem(REM); } catch {}
@@ -32,6 +34,19 @@ const isArea = () => !["inbox", "today", "upcoming", "week", "done", "board", "a
 const vArea = () => view.split("|")[0], vSub = () => view.split("|")[1] ?? "";
 const NAVFOLD = "braindump.navfold"; // areas whose subareas are hidden in the sidebar; per device
 const navShut = new Set(); try { for (const id of JSON.parse(localStorage.getItem(NAVFOLD) ?? "[]")) navShut.add(id); } catch {}
+let calShut = false; try { calShut = localStorage.getItem("braindump.calshut") === "1"; } catch {}
+if (meta.ui.u < 0) meta.ui = { u: 0, folded: [...folded], nav: [...navShut], cal: calShut };
+else { folded.clear(); meta.ui.folded.forEach((k) => folded.add(k)); navShut.clear(); meta.ui.nav.forEach((k) => navShut.add(k)); calShut = meta.ui.cal; }
+// A fold changed here: into the synced copy (and the old per-device keys, so an older app version still finds it).
+function saveUi() {
+  meta.ui = cleanUi({ u: now(), folded: [...folded], nav: [...navShut], cal: calShut });
+  try { localStorage.setItem(FOLD, JSON.stringify(meta.ui.folded)); localStorage.setItem(NAVFOLD, JSON.stringify(meta.ui.nav)); localStorage.setItem("braindump.calshut", calShut ? "1" : "0"); } catch {}
+  save(); queue();
+}
+// A sync brought folds from another device.
+function applyUi() {
+  folded.clear(); meta.ui.folded.forEach((k) => folded.add(k)); navShut.clear(); meta.ui.nav.forEach((k) => navShut.add(k)); calShut = meta.ui.cal;
+}
 const CAL = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>';
 // Our own dialog in place of confirm/prompt/alert. With `input` it returns the trimmed text, or null on cancel; without, true or false.
 const askd = $("ask"), aski = $("aski");
@@ -71,7 +86,7 @@ const touch = (t) => { t.u = now(); };
 const drop = (t, keep = true) => { meta.tomb[t.id] = now(); if (keep) meta.bin = cleanBin([{ at: now(), t: structuredClone(t) }, ...meta.bin]); }; // keep: restorable from Recently deleted
 
 function loadMeta() {
-  try { const m = normalize({ tasks: [], ...JSON.parse(localStorage.getItem(META)) }); return { tomb: m.tomb, ou: m.ou, lists: m.lists, cals: m.cals, bin: m.bin }; } catch { return { tomb: {}, ou: 0, lists: [], cals: cleanCals(), bin: [] }; }
+  try { const m = normalize({ tasks: [], ...JSON.parse(localStorage.getItem(META)) }); return { tomb: m.tomb, ou: m.ou, lists: m.lists, cals: m.cals, bin: m.bin, ui: m.ui }; } catch { return { tomb: {}, ou: 0, lists: [], cals: cleanCals(), bin: [], ui: cleanUi() }; }
 }
 
 function load() {
@@ -184,7 +199,7 @@ const secRow = (text, ...kids) => {
   return li;
 };
 const upRow = (n, key) => { // the general Upcoming heading folds, per page; a group's future tasks have no heading
-  const u = ibtn("chev", "upg", () => { if (!folded.delete(key)) folded.add(key); try { localStorage.setItem(FOLD, JSON.stringify([...folded])); } catch {} render(); }, "", folded.has(key));
+  const u = ibtn("chev", "upg", () => { if (!folded.delete(key)) folded.add(key); saveUi(); render(); }, "", folded.has(key));
   u.append(`Upcoming (${n})`);
   return Object.assign(secRow("", svg("upcoming"), u), { className: "sec ups" });
 };
@@ -343,7 +358,7 @@ function renderBoard(mine, td) {
       list.querySelector(`[data-col="${id}"] .cadd`)?.focus();
     };
     const h = btn(name, "colh", l ? () => setView(l.id, true) : () => setView("inbox", true), l ? "Open this area" : "Open the Inbox");
-    const toggle = (key) => () => { if (!folded.delete(key)) folded.add(key); try { localStorage.setItem(FOLD, JSON.stringify([...folded])); } catch {} render(); };
+    const toggle = (key) => () => { if (!folded.delete(key)) folded.add(key); saveUi(); render(); };
     const inSub = (t) => !!l && !!subOf(l, t), later = inCol.filter((t) => t.date > td && !inSub(t)).sort(byDate), now_ = inCol.filter((t) => !(t.date > td && !inSub(t))); // scheduled tasks wait in Upcoming, unless they sit in a project
     body.append(...now_.filter((t) => !l || !subOf(l, t)).map((t) => row(t, td)));
     for (const sa of l?.subs ?? []) { // headings are not shown: a project's tasks sit together
@@ -365,7 +380,7 @@ function renderBoard(mine, td) {
 }
 // Everything: every open task in one list, grouped like the Board: the Inbox, then each area with its projects under it.
 function renderAll(mine, td) {
-  const toggle = (key) => () => { if (!folded.delete(key)) folded.add(key); try { localStorage.setItem(FOLD, JSON.stringify([...folded])); } catch {} render(); };
+  const toggle = (key) => () => { if (!folded.delete(key)) folded.add(key); saveUi(); render(); };
   const group = (id, name, all, onOpen, l) => {
     if (!all.length) return;
     const tasks = [...all.filter((t) => t.date).sort(byDate), ...all.filter((t) => !t.date)]; // coming up first, undated last
@@ -429,7 +444,7 @@ function render() {
           last = mon(t.date);
           const key = `upm:${last}`, open = folded.has(key), n = mine.filter((x) => x.date > near && mon(x.date) === last).length;
           const y = +last.slice(0, 4), name = new Date(y, +last.slice(5) - 1, 1).toLocaleString(undefined, { month: "long", ...(y !== +td.slice(0, 4) ? { year: "numeric" } : {}) });
-          const u = ibtn("chev", "upg", () => { if (!folded.delete(key)) folded.add(key); try { localStorage.setItem(FOLD, JSON.stringify([...folded])); } catch {} render(); }, "", open);
+          const u = ibtn("chev", "upg", () => { if (!folded.delete(key)) folded.add(key); saveUi(); render(); }, "", open);
           u.append(`${name} (${n})`);
           list.append(secRow("", u));
         }
@@ -451,7 +466,7 @@ function render() {
     // A group is a subarea or a heading: a header row (fold, name, count when folded, extras, delete) and its tasks, scheduled ones last.
     const group = (item, cls, inside, ds, isSub, ...extra) => {
       const shut = folded.has(item.id) && !(isSub && vSub()); // a subarea on its own page is never folded
-      const fold = ibtn("chev", "hc", () => { if (shut) folded.delete(item.id); else folded.add(item.id); try { localStorage.setItem(FOLD, JSON.stringify([...folded])); } catch {} render(); }, shut ? "Expand" : "Collapse", !shut);
+      const fold = ibtn("chev", "hc", () => { if (shut) folded.delete(item.id); else folded.add(item.id); saveUi(); render(); }, shut ? "Expand" : "Collapse", !shut);
       const hl = Object.assign(secRow("", fold, isSub && !vSub() ? btn(item.name, "hn", () => setView(`${vArea()}|${item.id}`, true), "Open this project") : btn(item.name, "hn", () => renameItem(item), "Rename"), ...extra, ibtn("x", "hx", () => deleteItem(item, isSub), isSub ? "Delete project" : "Delete heading")), { className: `sec ${cls}` });
       Object.assign(hl.dataset, ds); // dragging a task onto the header files the task under it
       list.append(hl);
@@ -544,7 +559,7 @@ function renderTabs(counts) {
       const a = item(l.id, l.name, "");
       if (l.subs.length) {
         const c = Object.assign(document.createElement("span"), { className: shut ? "car" : "car open", title: shut ? "Show projects" : "Hide projects" });
-        c.onclick = (e) => { e.stopPropagation(); if (shut) navShut.delete(l.id); else navShut.add(l.id); try { localStorage.setItem(NAVFOLD, JSON.stringify([...navShut])); } catch {} renderTabs(counts); };
+        c.onclick = (e) => { e.stopPropagation(); if (shut) navShut.delete(l.id); else navShut.add(l.id); saveUi(); renderTabs(counts); };
         c.append(svg("chev")); a.append(c);
       }
       g.append(a);
@@ -765,7 +780,7 @@ list.addEventListener("click", async (e) => {
   if (e.target.closest("a")) return; // a link in a note opens the link, not the sheet
   if (e.target.closest(".when, .note, .t")) return openWhen(byId(e.target)); // a tap on the text opens the sheet: titles are edited there, not in the list
   if (e.target.classList.contains("area")) return setView(byId(e.target).l, true);
-  if (e.target.classList.contains("tc")) { const id = byId(e.target).id; if (!folded.delete(id)) folded.add(id); try { localStorage.setItem(FOLD, JSON.stringify([...folded])); } catch {} return render(); }
+  if (e.target.classList.contains("tc")) { const id = byId(e.target).id; if (!folded.delete(id)) folded.add(id); saveUi(); return render(); }
   if (!e.target.classList.contains("x")) return;
   const t = byId(e.target);
   if (t.rep && !t.id.includes("@")) { // the repeating task itself (a missed day's copy has its own id and goes in one click)
@@ -1098,7 +1113,7 @@ let code = null, timer = 0, running = false, lastSync = 0, pulled = false; // pu
 const firstPull = () => { if (!pulled) { pulled = true; render(); } }; // now missed repeats may spawn
 try { lastSync = +localStorage.getItem(LASTSYNC) || 0; } catch {}
 try { code = localStorage.getItem(SYNC); } catch {}
-const side = () => ({ tasks, tomb: meta.tomb, ou: meta.ou, lists: meta.lists, cals: meta.cals, bin: meta.bin });
+const side = () => ({ tasks, tomb: meta.tomb, ou: meta.ou, lists: meta.lists, cals: meta.cals, bin: meta.bin, ui: meta.ui });
 const busy = () => drag || document.activeElement?.isContentEditable;
 const LABEL = { off: "", syncing: "Syncing…", ok: "", offline: "Offline", error: "Sync failed" };
 const stamp = (ms) => new Date(ms).toLocaleString([], new Date(ms).toDateString() === new Date().toDateString() ? { hour: "2-digit", minute: "2-digit" } : { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }); // today: just the time
@@ -1126,7 +1141,7 @@ async function runSync() {
     const out = await sync(code, side());
     if (busy()) { setStatus("ok"); return queue(1500); }
     const m = merge(side(), out); // folds in edits made while the request ran
-    if (sig(m) !== sig(side())) { tasks = m.tasks; const calsChanged = sig({ tasks: [], tomb: {}, ou: 0, cals: m.cals }) !== sig({ tasks: [], tomb: {}, ou: 0, cals: meta.cals }); meta = { tomb: m.tomb, ou: m.ou, lists: m.lists, cals: m.cals, bin: m.bin }; save(); render(); if (calsChanged) loadCals(true); }
+    if (sig(m) !== sig(side())) { tasks = m.tasks; const calsChanged = sig({ tasks: [], tomb: {}, ou: 0, cals: m.cals }) !== sig({ tasks: [], tomb: {}, ou: 0, cals: meta.cals }); meta = { tomb: m.tomb, ou: m.ou, lists: m.lists, cals: m.cals, bin: m.bin, ui: m.ui }; applyUi(); save(); render(); if (calsChanged) loadCals(true); }
     setStatus("ok");
     firstPull();
     await pullCaptures().catch((e) => console.error("inbox failed", e)); // never fails the sync
@@ -1172,9 +1187,8 @@ for (const [id, to] of [["capc", ""], ["capt", "&to=today"]]) $(id).onclick = as
 // each device fetches the feeds through the Worker and keeps the next month of events, parsed, in its own storage.
 const CALCACHE = "braindump.calcache", CALSHUT = "braindump.calshut"; // per device
 const CALCOLORS = ["#72b4ff", "#4fd1c0", "#f5a14b", "#ff7b8a", "#b9a2ff", "#7fd1a0", "#f5c84b"];
-let calCache = {}, calShut = false, calBusy = false;
+let calCache = {}, calBusy = false; // calShut: with the other folds, near the top
 try { calCache = JSON.parse(localStorage.getItem(CALCACHE) ?? "{}") ?? {}; } catch {}
-try { calShut = localStorage.getItem(CALSHUT) === "1"; } catch {}
 const calOn = () => !!code && meta.cals.list.length > 0;
 const calDay = (d) => meta.cals.list.flatMap((c) => onDay(calCache[c.id]?.url === c.url ? calCache[c.id].occ : [], d).map((o) => ({ ...o, cal: c })))
   .sort((a, b) => b.allDay - a.allDay || a.start - b.start || a.title.localeCompare(b.title));
@@ -1225,7 +1239,7 @@ function calBlock(td) {
   const ic = Object.assign(document.createElement("span"), { className: "ic" }); ic.append(svg("upcoming"));
   const chev = Object.assign(document.createElement("span"), { className: "chev" }); chev.append(svg("chev"));
   h.append(ic, "Calendar", Object.assign(document.createElement("span"), { className: "n", textContent: evs.length || "" }), ...(shut && sum ? [Object.assign(document.createElement("span"), { className: "sum", textContent: `· ${sum}` })] : []), ...(evs.length ? [chev] : []));
-  if (evs.length) h.onclick = () => { calShut = !calShut; try { localStorage.setItem(CALSHUT, calShut ? "1" : "0"); } catch {} render(); };
+  if (evs.length) h.onclick = () => { calShut = !calShut; saveUi(); render(); };
   return [h, ...(shut ? [] : evs.map((o) => evRow(o, td, td))), Object.assign(document.createElement("li"), { className: "calend" })];
 }
 // Settings: one row per calendar (colour, name, status, remove) and a box to add one.

@@ -60,3 +60,22 @@ test("recently deleted syncs: both sides' deletions, newest first, a restore win
   const many = Array.from({ length: BIN_MAX + 20 }, (_, i) => ({ at: i, t: t(`k${i}`, i) }));
   assert.equal(normalize({ bin: many }).bin.length, BIN_MAX);
 });
+
+test("folds sync: newest change wins, a first sync wipes nothing, an older app's side is ignored", async () => {
+  const { normalize, cleanUi, UI_MAX } = await import("./logic.js");
+  const ui = (u, ...folded) => ({ u, folded, nav: [], cal: false });
+  const s = (x) => ({ ...side([]), ui: x });
+  // first sync after the update: both devices start at u 0 with their own folds; each keeps its own
+  assert.deepEqual(merge(s(ui(0, "a")), s(ui(0, "b"))).ui.folded, ["a"]);
+  assert.deepEqual(merge(s(ui(0, "b")), s(ui(0, "a"))).ui.folded, ["b"]);
+  // a change made after that wins on every device
+  assert.deepEqual(merge(s(ui(0, "a")), s(ui(5000, "b", "c"))).ui.folded, ["b", "c"]);
+  // a server copy written by an older app has no folds: it loses even to u 0
+  const old = normalize({ tasks: [] });
+  assert.equal(old.ui.u, -1);
+  assert.deepEqual(merge(s(ui(0, "a")), old).ui.folded, ["a"]);
+  assert.deepEqual(merge(old, s(ui(0, "a"))).ui.folded, ["a"]);
+  // junk is dropped, the list stays bounded
+  assert.deepEqual(cleanUi({ u: 3, folded: ["x", 7, "x", null], nav: "no", cal: "yes" }), { u: 3, folded: ["x"], nav: [], cal: false });
+  assert.equal(cleanUi({ u: 1, folded: Array.from({ length: UI_MAX + 50 }, (_, i) => `k${i}`) }).folded.length, UI_MAX);
+});

@@ -222,7 +222,18 @@ export function normalize(s) {
     lists: cleanLists(s?.lists),
     cals: cleanCals(s?.cals),
     bin: cleanBin(s?.bin),
+    ui: cleanUi(s?.ui),
   };
+}
+
+// What is folded, synced: { u: last change, folded: keys (headings, projects, groups, checklists), nav: areas folded in the sidebar,
+// cal: the Today calendar folded }. The whole set syncs as one unit, newest change wins; a tie keeps this device's own.
+// u: -1 means "none here" (an older app, or a device before this existed): it never wins, so a first sync wipes nothing.
+export const UI_MAX = 500;
+export function cleanUi(x) {
+  const keys = (a) => [...new Set((Array.isArray(a) ? a : []).filter((k) => typeof k === "string" && k.length <= 200))].slice(-UI_MAX);
+  if (!x || typeof x !== "object") return { u: -1, folded: [], nav: [], cal: false };
+  return { u: Number.isFinite(x.u) ? x.u : 0, folded: keys(x.folded), nav: keys(x.nav), cal: x.cal === true };
 }
 
 // Recently deleted: [{ at: deleted at, t: the task as it was }], newest first. It syncs, so a task deleted on one device can be
@@ -284,8 +295,9 @@ export function merge(a, b) {
   const lists = [...new Set([...(win === a ? la : lb), ...(win === a ? lb : la)].map((l) => l.id))].map((id) => lmap.get(id)).filter((l) => l.u > (tomb[l.id] ?? -1));
   const cals = (a.cals?.u ?? 0) >= (b.cals?.u ?? 0) ? a.cals ?? cleanCals() : b.cals; // a side from an older app has none: it never wins
   const bin = cleanBin([...(a.bin ?? []), ...(b.bin ?? [])]); // both sides' deletions, newest first
-  return { tasks, tomb, ou: Math.max(a.ou, b.ou), lists, cals, bin };
+  const [ua, ub] = [a.ui ?? cleanUi(), b.ui ?? cleanUi()], ui = ub.u > ua.u ? ub : ua; // a tie keeps a's (this device's)
+  return { tasks, tomb, ou: Math.max(a.ou, b.ou), lists, cals, bin, ui };
 }
 
 // Cheap equality for two sides, used to skip no-op saves and uploads.
-export const sig = (s) => JSON.stringify([s.tasks.map((t) => [t.id, t.text, t.done, t.u, t.date, t.dl, t.rep, t.l, t.s, t.h, t.dt, t.ev, t.tm, t.n, t.c]), Object.entries(s.tomb).sort(), s.ou, (s.lists ?? []).map((l) => [l.id, l.name, l.u, l.heads, l.subs]), s.cals ?? null, (s.bin ?? []).map((e) => [e.t.id, e.at])]);
+export const sig = (s) => JSON.stringify([s.tasks.map((t) => [t.id, t.text, t.done, t.u, t.date, t.dl, t.rep, t.l, t.s, t.h, t.dt, t.ev, t.tm, t.n, t.c]), Object.entries(s.tomb).sort(), s.ou, (s.lists ?? []).map((l) => [l.id, l.name, l.u, l.heads, l.subs]), s.cals ?? null, (s.bin ?? []).map((e) => [e.t.id, e.at]), s.ui ?? null]);
