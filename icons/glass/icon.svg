@@ -1,0 +1,26 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1e3a8a"/>
+      <stop offset="1" stop-color="#0f1f52"/>
+    </linearGradient>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#e3e9f5"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".10"/>
+      <stop offset=".5" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="30"/></filter>
+  </defs>
+  <!-- deep ground: iOS's Clear look turns dark and coloured areas into glass -->
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <rect width="1024" height="1024" fill="url(#sheen)"/>
+  <!-- the stacked card, in light tones: iOS's Clear look turns light into frosted white -->
+  <rect x="203" y="255" width="618" height="640" rx="205" fill="#ffffff" opacity=".28"/>
+  <rect x="157" y="160" width="710" height="690" rx="215" fill="#000000" opacity=".35" filter="url(#soft)"/>
+  <rect x="157" y="145" width="710" height="690" rx="215" fill="url(#face)"/>
+  <!-- the check, cut in the ground's colour so it reads in every mode -->
+  <path d="M372 480L476 584L672 360" fill="none" stroke="#1d3f94" stroke-width="72" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
