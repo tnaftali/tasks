@@ -549,10 +549,18 @@ li.wlift .x, li.wlift .when { display: none; }
 #ask:has(#aska:not([hidden])) .row button { width: 100%; margin: 0; }
 #ask:has(#aska:not([hidden])) #asko { order: 1; } #ask:has(#aska:not([hidden])) #aska { order: 2; } #ask:has(#aska:not([hidden])) #askx { order: 3; }
 
-/* Task sheet: rises in softly over a fading backdrop */
+/* Task sheet: rises and zooms in over a fading backdrop; sinks and fades out when it closes (app.js closeSheet) */
 #whent:focus { outline: none; }
-@keyframes sheetIn { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes sheetIn { from { opacity: 0; transform: translateY(48px) scale(.9); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes sheetOut { to { opacity: 0; transform: translateY(36px) scale(.94); } }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-#whend[open] { animation: sheetIn .24s cubic-bezier(.2, .9, .25, 1); }
-#whend[open]::backdrop { animation: fadeIn .2s ease-out; }
-@media (prefers-reduced-motion: reduce) { #whend[open], #whend[open]::backdrop { animation: none; } }
+@keyframes fadeOut { to { opacity: 0; } }
+#whend[open] { animation: sheetIn .38s cubic-bezier(.16, 1, .3, 1); }
+#whend[open]::backdrop { animation: fadeIn .3s ease-out; }
+#whend.closing { animation: sheetOut .2s cubic-bezier(.5, 0, .75, 0) forwards; }
+#whend.closing::backdrop { animation: fadeOut .2s ease-in forwards; }
+@media (max-width: 600px) { /* a phone: comes up from lower down */
+  @keyframes sheetIn { from { opacity: 0; transform: translateY(90px) scale(.94); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
+  @keyframes sheetOut { to { opacity: 0; transform: translateY(70px) scale(.96); } }
+}
+@media (prefers-reduced-motion: reduce) { #whend[open], #whend[open]::backdrop, #whend.closing, #whend.closing::backdrop { animation: none; } }

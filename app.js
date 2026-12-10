@@ -924,9 +924,17 @@ $("sadd").onclick = addSub;
 $("hadd").onclick = () => { const sa = cur()?.subs.find((s) => s.id === vSub()); if (sa) addHead(sa); };
 $("wdlclear").onclick = () => { $("wdl").value = ""; applyWhen(); };
 $("wtclear").onclick = () => { $("wtime").value = ""; applyWhen(); };
-$("wclose").onclick = () => wd.close();
-$("wcancel").onclick = () => { wdiscard = true; wd.close(); };
-wd.addEventListener("cancel", () => { wdiscard = true; }); // Esc
+// Every way out of the sheet (Done, Cancel, Esc, Ctrl+Enter, a tap outside) plays the closing animation, then closes.
+const quiet = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+function closeSheet() {
+  if (!wd.open || wd.classList.contains("closing")) return;
+  if (quiet()) return wd.close();
+  wd.classList.add("closing");
+  setTimeout(() => { wd.classList.remove("closing"); wd.close(); }, 200); // matches sheetOut in style.css
+}
+$("wclose").onclick = closeSheet;
+$("wcancel").onclick = () => { wdiscard = true; closeSheet(); };
+wd.addEventListener("cancel", (e) => { e.preventDefault(); wdiscard = true; closeSheet(); }); // Esc
 wd.addEventListener("close", () => {
   if (wdiscard) {
     const i = tasks.findIndex((x) => x.id === wid);
@@ -934,11 +942,11 @@ wd.addEventListener("close", () => {
   }
   wdiscard = wnew = false;
 });
-wd.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); wd.close(); } });
+wd.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); closeSheet(); } });
 // A click outside a sheet closes it. Edits already apply as you make them, so there is nothing to discard.
 for (const d of document.querySelectorAll("dialog")) d.addEventListener("click", (e) => {
   const r = d.getBoundingClientRect();
-  if (e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) d.close();
+  if (e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) { if (d === wd) closeSheet(); else d.close(); }
 });
 
 $("clear").onclick = async () => { // Done view only: delete every completed task for good
