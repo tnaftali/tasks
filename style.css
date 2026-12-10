@@ -548,3 +548,11 @@ li.wlift .x, li.wlift .when { display: none; }
 #ask:has(#aska:not([hidden])) .row { flex-direction: column; align-items: stretch; gap: 8px; }
 #ask:has(#aska:not([hidden])) .row button { width: 100%; margin: 0; }
 #ask:has(#aska:not([hidden])) #asko { order: 1; } #ask:has(#aska:not([hidden])) #aska { order: 2; } #ask:has(#aska:not([hidden])) #askx { order: 3; }
+
+/* Task sheet: rises in softly over a fading backdrop */
+#whent:focus { outline: none; }
+@keyframes sheetIn { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+#whend[open] { animation: sheetIn .24s cubic-bezier(.2, .9, .25, 1); }
+#whend[open]::backdrop { animation: fadeIn .2s ease-out; }
+@media (prefers-reduced-motion: reduce) { #whend[open], #whend[open]::backdrop { animation: none; } }

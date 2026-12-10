@@ -824,7 +824,13 @@ list.addEventListener("keydown", (e) => {
 // Cancel (and Esc) puts the task back as it was when the sheet opened; a task made by pasting a link is removed. Done, Ctrl+Enter and a click outside keep the edits.
 let wid = null, wsnap = null, wnew = false, wdiscard = false;
 const wd = $("whend"), qm = $("qm");
-function openWhen(t, isNew) { wid = t.id; wsnap = structuredClone(t); wnew = !!isNew; $("wtitle").value = t.text; fillWhen(t); $("wnote").value = t.n ?? ""; fillChecks(t); wd.showModal(); }
+function openWhen(t, isNew) {
+  wid = t.id; wsnap = structuredClone(t); wnew = !!isNew; $("wtitle").value = t.text; fillWhen(t); $("wnote").value = t.n ?? ""; fillChecks(t);
+  // The dialog focuses its autofocus element. An existing task: the heading, so no keyboard pops up (you rarely edit the title).
+  // A new one (a pasted link): the title, to name it.
+  $("whent").autofocus = !isNew; $("wtitle").autofocus = !!isNew;
+  wd.showModal();
+}
 function fillWhen(t) {
   $("wdate").value = t.date ?? "";
   $("wtime").value = t.tm ?? "";
