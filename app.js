@@ -969,7 +969,14 @@ const rsEnd = (e) => {
 list.addEventListener("pointerup", rsEnd);
 list.addEventListener("pointercancel", rsEnd);
 addEventListener("scroll", () => { if (openRow && !rs) closeRow(); }, { passive: true });
-document.addEventListener("pointerdown", (e) => { if (!qm.hidden && !qm.contains(e.target)) qm.hidden = true; });
+// A tap or click outside the open quick menu only closes it: it does not open a task, tick a box or start a swipe or drag.
+// The area suggestions (.hl) belong to the menu while it is open.
+addEventListener("pointerdown", (e) => {
+  if (qm.hidden || qm.contains(e.target) || hl.contains(e.target)) return;
+  qm.hidden = true;
+  e.stopPropagation(); // the list's swipe and drag never see this touch
+  if (e.button === 0) eatTap(); // nor the click that follows it (a right-click still opens the menu on the task it lands on)
+}, true);
 $("qdel").prepend(svg("trash"));
 $("qdel").onclick = () => { qm.hidden = true; list.querySelector(`li[data-id="${CSS.escape(wid)}"] .x`)?.click(); }; // the hidden ×: repeats ask, Undo works
 addEventListener("keydown", (e) => { if (e.key === "Escape" && !qm.hidden && !(hostEl?.id === "qlist" && !hl.hidden)) { qm.hidden = true; e.stopPropagation(); } }, true); // with the area list open, Esc closes the list first
