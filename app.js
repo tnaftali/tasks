@@ -405,6 +405,7 @@ function render() {
   const td = (day = today());
   if (isArea() && !(cur() && (!vSub() || cur().subs.some((s) => s.id === vSub())))) view = "today"; // that area or subarea was deleted, here or on another device
   const mine = tasks.filter(inView);
+  openRow = null; rs = null; // a swiped row goes with the old list
   list.textContent = "";
   $("lren").hidden = $("ldel").hidden = !isArea(); $("sadd").hidden = !isArea() || !!vSub(); $("hadd").hidden = !vSub();
   $("lren").textContent = vSub() ? "Rename project" : "Rename area"; $("ldel").textContent = vSub() ? "Delete project" : "Delete area";
@@ -530,6 +531,7 @@ const ICON = { // 24px stroke icons, drawn by style.css
   tomorrow: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/>',
   week: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  trash: '<path d="M4 7h16M9 7V4.500h6V7M6 7l1 13h10l1-13"/><path d="M10 11v5M14 11v5"/>',
   all: '<rect x="4" y="10" width="16" height="10" rx="2.500"/><path d="M7 5.500h10"/>',
   task: '<circle cx="12" cy="12" r="7.5"/>',
   week: '<rect x="4" y="5" width="16" height="15" rx="2.500"/><path class="cut" d="M4 10.500h16M9.300 10.500V20M14.700 10.500V20"/><path d="M9 3v4M15 3v4"/>',
@@ -770,9 +772,10 @@ list.addEventListener("change", (e) => {
   li.classList.add("completing");
   setTimeout(() => {
     li.style.maxHeight = `${li.offsetHeight}px`;
-    requestAnimationFrame(() => li.classList.add("leaving"));
-    setTimeout(finish, 320);
-  }, 450);
+    void li.offsetHeight; // start the close-up from the row's real height
+    li.classList.add("leaving");
+    setTimeout(finish, 430); // style.css: fade .22s, then close up .3s from .12s
+  }, 380);
 });
 // A repeating task's next date: what ticking it off does, and what "Skip this one" does without the tick.
 const advance = (t) => { const was = t.date; t.date = nextDate(t.date, t.rep, today()); if (t.dl) t.dl = addDays(t.dl, daysBetween(was, t.date)); t.c?.forEach((c) => { c.done = false; }); };
@@ -879,16 +882,96 @@ $("wtime").onchange = () => {
   applyWhen();
 };
 // Right-click a task: the sheet's date, time and area controls in a small menu at the pointer. It edits through the hidden sheet's fields, so both share applyWhen.
+function openQm(t, x, y) {
+  wid = t.id; fillWhen(t);
+  qm.hidden = false;
+  qm.style.left = Math.max(8, Math.min(x, innerWidth - qm.offsetWidth - 8)) + "px";
+  qm.style.top = Math.max(8, Math.min(y, innerHeight - qm.offsetHeight - 8)) + "px";
+}
 list.addEventListener("contextmenu", (e) => {
   const li = e.target.closest("li[data-id]"), t = li && tasks.find((x) => x.id === li.dataset.id);
   if (!t || document.querySelector("dialog[open]")) return;
   e.preventDefault();
-  wid = t.id; fillWhen(t);
-  qm.hidden = false;
-  qm.style.left = Math.max(8, Math.min(e.clientX, innerWidth - qm.offsetWidth - 8)) + "px";
-  qm.style.top = Math.max(8, Math.min(e.clientY, innerHeight - qm.offsetHeight - 8)) + "px";
+  openQm(t, e.clientX, e.clientY);
 });
+// ---- Swipe a task (touch only; a mouse keeps right-click and the ×) ----
+// Right: the row slides over a blue strip and, let go, opens the quick menu (what right-click opens on a computer).
+// Left: the row slides open on a red Delete button and stays there; tap Delete (it is the row's ×, so repeats ask and Undo works).
+// A tap anywhere else, a scroll or a redraw closes it. A swipe that starts at the screen's left edge belongs to the sidebar.
+const SW_OPEN = 88; // how far the row stays open to show Delete
+let rs = null, openRow = null; // rs: the swipe in progress; openRow: { li, bg } showing Delete
+function swBg(li) { // the strip behind the row, in the row's own list
+  const bg = Object.assign(document.createElement("div"), { className: "swbg" });
+  Object.assign(bg.style, { top: `${li.offsetTop}px`, left: `${li.offsetLeft}px`, width: `${li.offsetWidth}px`, height: `${li.offsetHeight}px` });
+  const plan = Object.assign(document.createElement("span"), { className: "swplan" }); plan.append(svg("upcoming"), "Plan");
+  const del = Object.assign(document.createElement("button"), { type: "button", className: "swdel" }); del.append(svg("trash"), "Delete");
+  del.onclick = (e) => { e.stopPropagation(); const x = li.querySelector(".x"); closeRow(true); x?.click(); };
+  bg.append(plan, del);
+  li.before(bg);
+  return bg;
+}
+const slide = (li, x, animate) => { li.style.transition = animate ? "transform .22s cubic-bezier(.2, .9, .3, 1)" : "none"; li.style.transform = x ? `translateX(${x}px)` : ""; };
+function closeRow(now) {
+  const r = openRow; openRow = null;
+  if (!r) return;
+  slide(r.li, 0, !now);
+  const done = () => { r.bg.remove(); if (openRow?.li !== r.li && rs?.li !== r.li) { r.li.classList.remove("sw"); r.li.style.transition = ""; } }; // the row may be swiped again by now
+  if (now) done(); else setTimeout(done, 230);
+}
+// While a row shows Delete, a tap anywhere else only closes it (as on iOS): that tap's click is swallowed.
+// Swallow the click that ends this gesture, and only that one: it stops at the next touch, and never takes the Delete button's.
+const eatTap = () => {
+  const eat = (c) => { if (c.target.closest?.(".swdel")) return; c.stopPropagation(); c.preventDefault(); off(); };
+  const off = () => { removeEventListener("click", eat, true); removeEventListener("pointerdown", off, true); };
+  addEventListener("click", eat, true);
+  setTimeout(() => addEventListener("pointerdown", off, true), 0); // after this gesture's own pointerdown
+  setTimeout(off, 1000);
+};
+addEventListener("pointerdown", (e) => {
+  if (!openRow || e.target.closest(".swdel") || e.target.closest("li[data-id]") === openRow.li) return;
+  closeRow(); eatTap();
+}, true);
+list.addEventListener("pointerdown", (e) => {
+  if (e.pointerType === "mouse") return;
+  const li = e.target.closest("li[data-id]");
+  if (!li || e.target.closest(".swbg") || e.target.isContentEditable || (phone.matches && e.clientX < 24)) return;
+  if (e.target.closest("button, input, a") && openRow?.li !== li) return; // a checkbox or chip, unless the row is open (then any touch can close or move it)
+  rs = { li, x0: e.clientX, y0: e.clientY, base: openRow?.li === li ? -SW_OPEN : 0, x: 0, on: false };
+}, true);
+list.addEventListener("pointermove", (e) => {
+  const s = rs;
+  if (!s || e.pointerType === "mouse") return;
+  const dx = e.clientX - s.x0, dy = e.clientY - s.y0;
+  if (!s.on) {
+    if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { rs = null; return; } // a scroll
+    if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    s.on = true; s.li.classList.add("sw");
+    s.bg = openRow?.li === s.li ? openRow.bg : swBg(s.li);
+    if (openRow?.li === s.li) openRow = null; // it is moving again
+  }
+  s.x = Math.max(-s.li.offsetWidth * .6, Math.min(130, s.base + dx));
+  s.bg.classList.toggle("right", s.x > 0); s.bg.classList.toggle("left", s.x < 0);
+  s.bg.classList.toggle("armed", s.x > 64);
+  slide(s.li, s.x, false);
+});
+const rsEnd = (e) => {
+  const s = rs; rs = null;
+  if (s && !s.on && openRow?.li === s.li) { closeRow(); eatTap(); return; } // a tap on the open row closes it
+  if (!s?.on) return;
+  eatTap(); // the lift of a swipe is not a tap
+  if (e.type === "pointerup" && s.x > 64) { // right: plan it
+    openRow = { li: s.li, bg: s.bg }; closeRow();
+    const t = tasks.find((x) => x.id === s.li.dataset.id), r = s.li.getBoundingClientRect();
+    if (t) openQm(t, r.left + 12, r.bottom + 4);
+  } else if (e.type === "pointerup" && s.x < -48) { slide(s.li, -SW_OPEN, true); openRow = { li: s.li, bg: s.bg }; } // left: Delete stays out
+  else { openRow = { li: s.li, bg: s.bg }; closeRow(); }
+};
+list.addEventListener("pointerup", rsEnd);
+list.addEventListener("pointercancel", rsEnd);
+addEventListener("scroll", () => { if (openRow && !rs) closeRow(); }, { passive: true });
 document.addEventListener("pointerdown", (e) => { if (!qm.hidden && !qm.contains(e.target)) qm.hidden = true; });
+$("qdel").prepend(svg("trash"));
+$("qdel").onclick = () => { qm.hidden = true; list.querySelector(`li[data-id="${CSS.escape(wid)}"] .x`)?.click(); }; // the hidden ×: repeats ask, Undo works
 addEventListener("keydown", (e) => { if (e.key === "Escape" && !qm.hidden && !(hostEl?.id === "qlist" && !hl.hidden)) { qm.hidden = true; e.stopPropagation(); } }, true); // with the area list open, Esc closes the list first
 $("qdate").onchange = () => { $("wdate").value = $("qdate").value; qm.hidden = true; applyWhen(); };
 $("qtime").onchange = () => { $("wtime").value = $("qtime").value; qm.hidden = true; $("wtime").onchange(); };
