@@ -1,6 +1,6 @@
 // Offline cache, stale-while-revalidate: answer from cache, refresh it in the background.
 // A deploy shows up on the second launch. Bump VERSION to drop the old cache outright.
-const VERSION = "v179";
+const VERSION = "v180";
 const SHELL = [
   "./",
   "index.html",
@@ -18,6 +18,10 @@ const SHELL = [
   "icon-192.png",
   "icon-512.png",
   "icon-maskable-512.png",
+  "fonts/nunito-latin.woff2",
+  "fonts/nunito-latin-ext.woff2",
+  "fonts/fraunces-latin.woff2",
+  "fonts/fraunces-latin-ext.woff2",
 ];
 
 self.addEventListener("install", (e) => {
