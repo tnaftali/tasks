@@ -1,0 +1,11 @@
+<svg width="1024" height="1024" viewBox="150 170 700 720" xmlns="http://www.w3.org/2000/svg">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f1f4fa"/></linearGradient><linearGradient id="t" gradientUnits="userSpaceOnUse" x1="0" y1="200" x2="0" y2="740"><stop offset="0" stop-color="#5aa0f8"/><stop offset=".55" stop-color="#3f78ee"/><stop offset="1" stop-color="#2a5fd6"/></linearGradient>
+<linearGradient id="under" gradientUnits="userSpaceOnUse" x1="0" y1="260" x2="0" y2="800"><stop offset="0" stop-color="#9cc8ff"/><stop offset="1" stop-color="#d4c6ff"/></linearGradient>
+<linearGradient id="sheen" gradientUnits="userSpaceOnUse" x1="0" y1="210" x2="0" y2="520"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<filter id="sh" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="22" stdDeviation="26" flood-color="#2f68e0" flood-opacity=".25"/></filter>
+<filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="46"/></filter></defs>
+  
+  <g fill="url(#t)"><circle cx="378" cy="476" r="146"/><circle cx="516" cy="384" r="176"/><circle cx="660" cy="470" r="150"/><circle cx="606" cy="592" r="128"/><circle cx="432" cy="598" r="128"/><rect x="300" y="430" width="440" height="250" rx="125"/><circle cx="286" cy="778" r="58" fill="url(#t)"/><circle cx="204" cy="858" r="34" fill="url(#t)"/></g>
+  <mask id="cm"><g fill="#fff"><circle cx="378" cy="476" r="146"/><circle cx="516" cy="384" r="176"/><circle cx="660" cy="470" r="150"/><circle cx="606" cy="592" r="128"/><circle cx="432" cy="598" r="128"/><rect x="300" y="430" width="440" height="250" rx="125"/></g></mask><rect width="1024" height="1024" fill="url(#sheen)" mask="url(#cm)"/>
+  <path d="M418 481 L489 551 L622 407" fill="none" stroke="#fff" stroke-width="58" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
