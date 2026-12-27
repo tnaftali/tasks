@@ -220,7 +220,7 @@ dialog input[type=date] { margin-top: 12px; }
 /* upcoming: rows are future-dated but grouped by day, so keep them at full strength */
 #list.up li.future { opacity: 1; }
 /* notes and checklist */
-.note { margin: 2px 0 0; color: var(--muted); font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
+.note { margin: 2px 0 0; color: var(--muted); font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
 .ci { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 14px; color: var(--muted); }
 li .ci input[type=checkbox] { margin: 0; width: 16px; height: 16px; }
 .ci.done span { text-decoration: line-through; color: var(--faint); }
