@@ -15,6 +15,9 @@ let meta = loadMeta();
 let day = today(); // the local day of the last render
 let view = "today"; // "inbox", "today" or an area id
 try { view = localStorage.getItem(VIEW) || "today"; } catch {}
+// Views kept in the code but out of the sidebar and Ctrl+K. To bring one back, take it out of this set.
+const HIDDEN_VIEWS = new Set(["board", "all"]); // Board, Anytime
+if (HIDDEN_VIEWS.has(view)) view = "today";
 const FOLD = "braindump.folded"; // collapsed headings, by id
 const folded = new Set();
 try { for (const id of JSON.parse(localStorage.getItem(FOLD) ?? "[]")) folded.add(id); } catch {}
@@ -554,7 +557,7 @@ function renderTabs(counts) {
   };
   const gap = () => Object.assign(document.createElement("div"), { className: "gap" });
   $("tabs").replaceChildren(
-    item("inbox", "Inbox", "inbox"), item("today", "Today", "today"), item("upcoming", "Upcoming", "upcoming"), item("week", "Week", "week"), item("all", "Anytime", "all"), item("board", "Board", "board"), item("done", "Done", "done"), gap(),
+    item("inbox", "Inbox", "inbox"), item("today", "Today", "today"), item("upcoming", "Upcoming", "upcoming"), item("week", "Week", "week"), ...[["all", "Anytime", "all"], ["board", "Board", "board"]].filter(([id]) => !HIDDEN_VIEWS.has(id)).map(([id, name, ic]) => item(id, name, ic)), item("done", "Done", "done"), gap(),
     ...meta.lists.map((l) => { // an area with its subareas under it; the caret hides them
       const g = Object.assign(document.createElement("div"), { className: "ngrp" }), shut = navShut.has(l.id);
       g.dataset.lid = l.id;
@@ -1565,7 +1568,7 @@ const kscore = (name, q) => { // 0 = no match; a prefix beats a word start, whic
 };
 function kdraw() {
   const q = kq.value.trim().toLowerCase();
-  const all = [["inbox", "Inbox", "inbox"], ["today", "Today", "today"], ["upcoming", "Upcoming", "upcoming"], ["week", "Week", "week"], ["all", "Anytime", "all"], ["board", "Board", "board"], ["done", "Done", "done"],
+  const all = [["inbox", "Inbox", "inbox"], ["today", "Today", "today"], ["upcoming", "Upcoming", "upcoming"], ["week", "Week", "week"], ...[["all", "Anytime", "all"], ["board", "Board", "board"]].filter(([id]) => !HIDDEN_VIEWS.has(id)), ["done", "Done", "done"],
     ...meta.lists.flatMap((l) => [[l.id, l.name, "area"], ...l.subs.map((s) => [`${l.id}|${s.id}`, `${l.name} › ${s.name}`, "area"])])];
   kitems = all.map((x) => ({ x, s: kscore(x[1], q) })).filter((m) => m.s).sort((a, b) => b.s - a.s).map((m) => m.x); // sort is stable: equal scores keep sidebar order
   if (q) kitems.push(...tasks.filter((t) => t.text.toLowerCase().includes(q)).sort((a, b) => a.done - b.done || b.u - a.u).slice(0, 8).map((t) => [`task:${t.id}`, t.text, t.done ? "done" : "task", t.done ? "Done" : placeOf(t).l?.name ?? "Inbox"])); // tasks only once you type; open ones first, newest first
@@ -1587,11 +1590,14 @@ function kgo(id) {
   document.body.classList.remove("menu");
   const t = id.startsWith("task:") && tasks.find((x) => x.id === id.slice(5));
   if (!t) return setView(id);
-  if (!t.done) folded.delete(`all:${areaOf(t) || "inbox"}`); // an open task: show it in Everything, with its group open
-  setView(t.done ? "done" : "all");
+  // The task where it lives: Done, its area, Today, Upcoming or the Inbox (Anytime, which used to show every task, is hidden)
+  const home = t.done ? "done" : areaOf(t) ? t.l : t.date && t.date <= today() ? "today" : t.date ? "upcoming" : "inbox";
+  if (areaOf(t)) { const sa = subOf(meta.lists.find((l) => l.id === t.l), t); if (sa) folded.delete(sa.id); } // its project open
+  if (view === home) render(); else setView(home);
   const li = list.querySelector(`li[data-id="${t.id}"]`);
-  li?.scrollIntoView({ block: "center" });
-  li?.classList.add("hit");
+  if (!li) return openWhen(t); // not on the page (a folded heading, a month further out): open it directly
+  li.scrollIntoView({ block: "center" });
+  li.classList.add("hit");
 }
 kq.oninput = () => { kfocus = 0; kdraw(); };
 kq.onkeydown = (e) => {

@@ -14,7 +14,7 @@ Type a thought, press Enter, done. Paste a URL (a PR, a doc) and it becomes a ch
 
 ## What it does
 
-- **Views:** Inbox, Today (with an Evening group), Upcoming, Done, a Board with one column per area, and Anytime: every open task as one list, grouped by area and project, soonest first.
+- **Views:** Inbox, Today (with an Evening group), Upcoming, Week and Done. Board and Anytime are hidden for now (`HIDDEN_VIEWS` in app.js); take them out of that set to bring them back.
 - **Command bar:** press `Ctrl` + `K` (`Cmd` + `K` on Mac), or tap the search button in the header, to jump to any view, area or project, or to find a task by its text. Type to filter, `↑`/`↓` to move, `Enter` to go.
 - **Week:** `Ctrl` + `4`. Monday to Sunday side by side with each day's calendar events, then its tasks. Add with the box on top (lands today, or on the day you name), drag tasks between days, or to and from the Inbox below the week.
 - **Deleting:** right-click a task → Delete on a computer; on a phone, swipe a task left and tap Delete. A missed day of a repeating task goes at once; the repeating task itself (marked ↻) asks: skip just this date, or delete it and all its repeats. Settings → Recently deleted keeps deleted tasks for 30 days, synced, with Restore.
@@ -37,11 +37,6 @@ Sample data, not real tasks. The theme follows the system and has a manual toggl
 | Light | Dark |
 | --- | --- |
 | ![Today view with timed reminders and an evening group](docs/today.png) | ![Today view, dark](docs/today-dark.png) |
-| ![Board with one column per area](docs/board.png) | ![Board, dark](docs/board-dark.png) |
-
-| Anytime, light | Anytime, dark |
-| --- | --- |
-| ![Anytime: all open tasks grouped by area and project](docs/everything.png) | ![Anytime, dark](docs/everything-dark.png) |
 
 | Command bar | Phone, light | Phone, dark |
 | --- | --- | --- |

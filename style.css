@@ -395,7 +395,7 @@ body.board #f, body.board .hint { display: none; }
 #list.board li { border-radius: 0; }
 #list.board li.sec { border: 0; }
 .brand { display: flex; align-items: center; gap: 8px; }
-.brand img { border-radius: 6px; }
+.brand img { flex: none; }
 #vt { min-width: 0; margin-right: auto; display: flex; align-items: center; gap: 8px; }
 #vt svg { width: 26px; height: 26px; flex: none; fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .iconbtn[hidden] { display: none; }
