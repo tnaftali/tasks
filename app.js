@@ -484,7 +484,7 @@ function render() {
       if (!shut) for (const h of sa.heads) group(h, "head in", mine.filter((t) => loc(t).sa === sa.id && loc(t).h === h.id), { hid: h.id, hs: sa.id }, false);
     }
     if (view === "today" && open.length) { // shown even when empty: it is a drop target for moving a task into the evening
-      const eh = secRow("", svg("evening"), "This Evening");
+      const eh = secRow("", svg("evening"), "Evening");
       eh.dataset.ev = "1";
       list.append(eh);
       open.filter((t) => eve.has(t)).forEach((t) => list.append(row(t, td)));
@@ -552,7 +552,12 @@ function renderTabs(counts) {
     b.append(Object.assign(document.createElement("span"), { className: "nl", textContent: name }));
     if (counts[id]) b.append(Object.assign(document.createElement("span"), { className: "n", textContent: counts[id] }));
     b.setAttribute("aria-current", String(id === view));
-    b.onclick = () => { if (swallow) return (swallow = false); onclick(); document.body.classList.remove("menu"); };
+    b.onclick = () => {
+      if (swallow) return (swallow = false);
+      if (!document.body.classList.contains("menu")) return onclick();
+      document.body.classList.remove("menu"); // the slide starts now; the new view renders once it is under way
+      requestAnimationFrame(() => requestAnimationFrame(onclick));
+    };
     return b;
   };
   const gap = () => Object.assign(document.createElement("div"), { className: "gap" });
@@ -618,19 +623,40 @@ $("tabs").addEventListener("keydown", (e) => { // Alt+Up/Down moves the focused 
 $("back").onclick = () => { if (trail.length) goView(trail.pop()); };
 $("menu").onclick = () => document.body.classList.add("menu");
 $("scrim").onclick = () => document.body.classList.remove("menu");
-// Phone: swipe right from the left edge opens the sidebar, swipe left closes it.
+// Phone: swipe right from the left edge opens the sidebar, swipe left closes it. The sidebar follows the finger,
+// and on release it settles open or shut by how far and how fast it was moved.
 const phone = matchMedia("(max-width: 767px)");
+const sideEl = $("side"), scrimEl = $("scrim");
 let sw = null;
 addEventListener("touchstart", (e) => {
   const p = e.touches[0], open = document.body.classList.contains("menu");
-  sw = phone.matches && e.touches.length === 1 && (open || p.clientX < 24) ? { x: p.clientX, y: p.clientY, open } : null;
+  sw = phone.matches && e.touches.length === 1 && (open || p.clientX < 24) ? { x: p.clientX, y: p.clientY, lx: p.clientX, open, t: performance.now(), v: 0, drag: false } : null;
 }, { passive: true });
 addEventListener("touchmove", (e) => {
   if (!sw) return;
   const p = e.touches[0], dx = p.clientX - sw.x, dy = p.clientY - sw.y;
-  if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 12) sw = null; // a scroll, not a swipe
-  else if (sw.open ? dx < -60 : dx > 60) { document.body.classList.toggle("menu", !sw.open); sw = null; }
+  if (!sw.drag) {
+    if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 10) { sw = null; return; } // a scroll, not a swipe
+    if (Math.abs(dx) < 8 || (sw.open ? dx > 0 : dx < 0)) return;
+    sw.drag = true; sw.w = sideEl.offsetWidth; document.body.classList.add("sliding");
+  }
+  const off = Math.min(0, Math.max(-sw.w, (sw.open ? 0 : -sw.w) + dx)); // 0 = open, -w = shut
+  const t = performance.now();
+  sw.v = (p.clientX - sw.lx) / Math.max(1, t - sw.t); sw.lx = p.clientX; sw.t = t; sw.dx = dx; // speed of the latest move, px per ms
+  sideEl.style.transform = `translateX(${off}px)`;
+  scrimEl.style.opacity = String(1 + off / sw.w);
 }, { passive: true });
+const swEnd = () => {
+  if (!sw?.drag) { sw = null; return; }
+  const { open, dx, v, w } = sw;
+  const toOpen = open ? !(dx < -w / 3 || v < -0.35) : dx > w / 3 || v > 0.35;
+  document.body.classList.remove("sliding"); // the transition is back on, so it glides from the finger's spot
+  sideEl.style.transform = ""; scrimEl.style.opacity = "";
+  document.body.classList.toggle("menu", toOpen);
+  sw = null;
+};
+addEventListener("touchend", swEnd);
+addEventListener("touchcancel", swEnd);
 
 async function newArea() {
   const name = (await ask({ title: "New area", text: "Home, Finances, Work…", input: "", ok: "Create" }))?.slice(0, 40);
@@ -1114,7 +1140,7 @@ const endDrag = (e) => {
   setTimeout(() => removeEventListener("click", eat, true), 0);
   if (e.type === "pointerup" && d.over) {
     const m = tasks.find((x) => x.id === d.id), { hid, sid, hs, ev } = d.over.dataset;
-    if (hid || sid || ev) { // let go on a subarea, a heading or "This Evening": first task under it
+    if (hid || sid || ev) { // let go on a subarea, a heading or "Evening": first task under it
       if (sid) { m.s = sid; delete m.h; } else if (hid) { m.h = hid; if (hs) m.s = hs; else delete m.s; } else m.ev = true;
       touch(m); tasks = [m, ...tasks.filter((x) => x !== m)];
     } else {
