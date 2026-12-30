@@ -858,10 +858,28 @@ let wid = null, wsnap = null, wnew = false, wdiscard = false;
 const wd = $("whend"), qm = $("qm");
 function openWhen(t, isNew) {
   wid = t.id; wsnap = structuredClone(t); wnew = !!isNew; $("wtitle").value = t.text; fillWhen(t); $("wnote").value = t.n ?? ""; fillChecks(t);
+  for (const s of wd.querySelectorAll(".ss")) wsec(s, false); // Deadline, Repeat, Notes and Checklist start closed; their headers say what is set
   // The dialog focuses its autofocus element. An existing task: the heading, so no keyboard pops up (you rarely edit the title).
   // A new one (a pasted link): the title, to name it.
   $("whent").autofocus = !isNew; $("wtitle").autofocus = !!isNew;
   wd.showModal();
+}
+// The details sheet's folding sections (like Settings'), each with a short status on its header
+function wsec(s, on) { s.classList.toggle("open", on); s.querySelector(".sh").setAttribute("aria-expanded", String(on)); }
+for (const s of wd.querySelectorAll(".ss")) s.querySelector(".sh").onclick = () => {
+  const on = !s.classList.contains("open");
+  wsec(s, on);
+  if (on) { s.scrollIntoView({ block: "nearest", behavior: "smooth" }); if (s.dataset.w === "note") $("wnote").focus({ preventScroll: true }); }
+};
+function wsum() {
+  const t = tasks.find((x) => x.id === wid);
+  if (!t) return;
+  const U = { day: "day", week: "week", month: "month", year: "year" }, n = t.rep?.n ?? 1;
+  $("ws-dl").textContent = t.dl ? new Date(t.dl + "T12:00").toLocaleDateString(undefined, { day: "numeric", month: "short" }) : "";
+  $("ws-rep").textContent = t.rep ? (n === 1 ? `Every ${U[t.rep.unit]}` : `Every ${n} ${U[t.rep.unit]}s`) : "";
+  $("ws-note").textContent = t.n ? t.n.trim().split("\n")[0] : "";
+  const c = t.c ?? [];
+  $("ws-chk").textContent = c.length ? `${c.filter((x) => x.done).length}/${c.length}` : "";
 }
 function fillWhen(t) {
   $("wdate").value = t.date ?? "";
@@ -879,6 +897,7 @@ function fillWhen(t) {
   document.querySelectorAll("[data-d]").forEach((b) => b.setAttribute("aria-pressed", String(on[b.dataset.d])));
   wd.toggleAttribute("data-never", !t.rep);
   $("rhelp").textContent = t.rep ? (t.rep.mode === "after" ? "The next date counts from the day you complete it." : "Keeps its rhythm. A missed date stays as its own task until you finish or delete it.") : "";
+  if (t.id === wid) wsum();
 }
 function applyWhen(date = $("wdate").value, ev) {
   const t = tasks.find((x) => x.id === wid);
@@ -1024,8 +1043,9 @@ function fillChecks(t) {
     r.append(box, tx, ibtn("x", "cx", null, "Delete item"));
     return r;
   }));
+  wsum();
 }
-$("wnote").oninput = () => edited((t) => { if ($("wnote").value.trim()) t.n = $("wnote").value.slice(0, 5000); else delete t.n; });
+$("wnote").oninput = () => { edited((t) => { if ($("wnote").value.trim()) t.n = $("wnote").value.slice(0, 5000); else delete t.n; }); wsum(); };
 $("wcadd").onkeydown = (e) => {
   const text = $("wcadd").value.trim();
   if (e.key !== "Enter" || !text) return;
@@ -1034,7 +1054,7 @@ $("wcadd").onkeydown = (e) => {
   $("wcadd").value = "";
 };
 $("wchk").onchange = (e) => {
-  if (e.target.type === "checkbox") edited((t) => { t.c.find((c) => c.id === itemId(e)).done = e.target.checked; });
+  if (e.target.type === "checkbox") { edited((t) => { t.c.find((c) => c.id === itemId(e)).done = e.target.checked; }); wsum(); }
   else if (!e.target.value.trim()) fillChecks(edited((t) => rmItem(t, itemId(e)))); // a blanked item is removed
 };
 $("wchk").oninput = (e) => { if (e.target.type === "text" && e.target.value.trim()) edited((t) => { t.c.find((c) => c.id === itemId(e)).text = e.target.value.trim().slice(0, 200); }); };
@@ -1049,7 +1069,11 @@ function closeSheet() {
   if (!wd.open || wd.classList.contains("closing")) return;
   if (quiet()) return wd.close();
   wd.classList.add("closing");
-  setTimeout(() => { wd.classList.remove("closing"); wd.close(); }, 200); // matches sheetOut in style.css
+  let done = false;
+  const end = () => { if (done) return; done = true; wd.classList.remove("closing"); wd.close(); };
+  const h = (e) => { if (e.target === wd && e.animationName === "sheetOut") { wd.removeEventListener("animationend", h); end(); } };
+  wd.addEventListener("animationend", h);
+  setTimeout(end, 400); // in case the animation never runs
 }
 $("wclose").onclick = closeSheet;
 $("wcancel").onclick = () => { wdiscard = true; closeSheet(); };
@@ -1661,4 +1685,22 @@ if (navigator.serviceWorker) {
   let reloaded = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => { if (had && !reloaded && !busy()) { reloaded = true; location.reload(); } });
   navigator.serviceWorker.register("sw.js").catch(() => {}); // needs HTTPS or localhost
+}
+
+// While any dialog is open, the page behind it can't scroll: iOS otherwise scrolls it when a drag starts on the
+// backdrop or runs past the end of the dialog. The body is pinned in place and put back where it was on close.
+{
+  let y = null;
+  const lock = () => {
+    const open = !!document.querySelector("dialog[open]");
+    if (open && y === null) {
+      y = scrollY;
+      Object.assign(document.body.style, { position: "fixed", top: `-${y}px`, left: "0", right: "0" });
+    } else if (!open && y !== null) {
+      Object.assign(document.body.style, { position: "", top: "", left: "", right: "" });
+      scrollTo(0, y); y = null;
+    }
+  };
+  const mo = new MutationObserver(lock);
+  for (const d of document.querySelectorAll("dialog")) mo.observe(d, { attributes: true, attributeFilter: ["open"] });
 }

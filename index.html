@@ -106,27 +106,45 @@
     <input type="text" id="wtime" aria-label="Time, 24-hour" placeholder="HH:MM" inputmode="numeric" maxlength="5" autocomplete="off">
     <button type="button" id="wtclear" aria-label="Clear time" title="Clear time"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
-  <p class="sub">Deadline</p>
-  <div class="row when">
-    <input type="date" id="wdl" aria-label="Deadline">
-    <button type="button" id="wdlclear" aria-label="Clear deadline" title="Clear deadline"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="wsecs">
+  <section class="ss" data-w="dl">
+    <button class="sh" type="button" aria-expanded="false"><svg class="si" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 5h11l-2 4 2 4H6"/></svg>Deadline<span class="stt" id="ws-dl"></span><svg class="sc" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    <div class="sb">
+      <div class="row when">
+        <input type="date" id="wdl" aria-label="Deadline">
+        <button type="button" id="wdlclear" aria-label="Clear deadline" title="Clear deadline"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+    </div>
+  </section>
+  <section class="ss" data-w="rep">
+    <button class="sh" type="button" aria-expanded="false"><svg class="si" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/></svg>Repeat<span class="stt" id="ws-rep"></span><svg class="sc" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    <div class="sb">
+      <div class="row">
+        <select id="runit" aria-label="Repeat unit">
+          <option value="">Never</option><option value="day">Days</option><option value="week">Weeks</option><option value="month">Months</option><option value="year">Years</option>
+        </select>
+        <input type="number" id="rn" min="1" max="365" value="1" inputmode="numeric" aria-label="Every how many">
+      </div>
+      <select id="rmode" aria-label="Repeat mode">
+        <option value="schedule">On a schedule</option><option value="after">After completion</option>
+      </select>
+      <p class="st" id="rhelp"></p>
+    </div>
+  </section>
+  <section class="ss" data-w="note">
+    <button class="sh" type="button" aria-expanded="false"><svg class="si" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 11h14M5 16h9"/></svg>Notes<span class="stt" id="ws-note"></span><svg class="sc" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    <div class="sb">
+      <textarea id="wnote" rows="3" placeholder="Notes" aria-label="Notes" maxlength="5000"></textarea>
+    </div>
+  </section>
+  <section class="ss" data-w="chk">
+    <button class="sh" type="button" aria-expanded="false"><svg class="si" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>Checklist<span class="stt" id="ws-chk"></span><svg class="sc" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    <div class="sb">
+      <div id="wchk"></div>
+      <input id="wcadd" type="text" placeholder="+ Add a checklist item" maxlength="200" autocomplete="off" aria-label="Add a checklist item">
+    </div>
+  </section>
   </div>
-  <p class="sub">Repeat</p>
-  <div class="row">
-    <select id="runit" aria-label="Repeat unit">
-      <option value="">Never</option><option value="day">Days</option><option value="week">Weeks</option><option value="month">Months</option><option value="year">Years</option>
-    </select>
-    <input type="number" id="rn" min="1" max="365" value="1" inputmode="numeric" aria-label="Every how many">
-  </div>
-  <select id="rmode" aria-label="Repeat mode">
-    <option value="schedule">On a schedule</option><option value="after">After completion</option>
-  </select>
-  <p class="st" id="rhelp"></p>
-  <p class="sub">Notes</p>
-  <textarea id="wnote" rows="3" placeholder="Notes" aria-label="Notes" maxlength="5000"></textarea>
-  <p class="sub">Checklist</p>
-  <div id="wchk"></div>
-  <input id="wcadd" type="text" placeholder="+ Add a checklist item" maxlength="200" autocomplete="off" aria-label="Add a checklist item">
   <div class="row foot2">
     <button id="wcancel" type="button">Cancel</button>
     <button class="primary" id="wclose" type="button" title="Ctrl+Enter">Done</button>

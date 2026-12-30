@@ -178,15 +178,15 @@ li.sec + li { border-top: 0; }
 #list > li.calend { min-height: 0; height: 0; margin: 10px 0 12px; padding: 0; background: none; border-top: 1px solid var(--border); }
 #list > li.calend.up { margin: 6px 0 6px 28px; } /* within a day: starts at the titles, lighter than the day break */
 /* Settings: one card per section; a header row (icon, name, state, chevron) opens it, one at a time */
-#dlg .ss { margin: 0 0 8px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); overflow: hidden; }
-#dlg .sh { display: flex; align-items: center; gap: 12px; width: 100%; height: auto; margin: 0; padding: 12px 14px; background: none; border: 0; border-radius: 0; color: var(--text); font: 600 15px var(--sans); text-align: left; cursor: pointer; }
-#dlg .sh:hover { background: var(--well); }
-#dlg .sh .si { flex: none; width: 20px; height: 20px; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-#dlg .sh .stt { margin-left: auto; font: 500 13px var(--sans); color: var(--faint); }
+#dlg .ss, #whend .ss { margin: 0 0 8px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); overflow: hidden; }
+#dlg .sh, #whend .sh { display: flex; align-items: center; gap: 12px; width: 100%; height: auto; margin: 0; padding: 12px 14px; background: none; border: 0; border-radius: 0; color: var(--text); font: 600 15px var(--sans); text-align: left; cursor: pointer; }
+#dlg .sh:hover, #whend .sh:hover { background: var(--well); }
+#dlg .sh .si, #whend .sh .si { flex: none; width: 20px; height: 20px; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#dlg .sh .stt, #whend .sh .stt { margin-left: auto; font: 500 13px var(--sans); color: var(--faint); }
 #dlg .sh .stt.on { color: var(--green); }
 #dlg .sh .stt.bad { color: var(--red); }
-#dlg .sh .sc { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--faint); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s; }
-#dlg .ss.open .sh .sc { transform: rotate(90deg); }
+#dlg .sh .sc, #whend .sh .sc { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--faint); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s; }
+#dlg .ss.open .sh .sc, #whend .ss.open .sh .sc { transform: rotate(90deg); }
 #dlg .sb { display: none; padding: 2px 14px 14px 46px; }
 #dlg .ss.open .sb { display: block; }
 #dlg .sb p { margin: 0 0 10px; font-size: 14px; color: var(--muted); }
@@ -327,7 +327,7 @@ li.sec.head .hc { padding: 6px 1px; color: var(--faint); font-size: 14px; width:
 
 /* phone: sheet fits the screen, tighter spacing, Cancel/Done stay pinned at the bottom */
 @media (max-width: 600px) {
-  #whend { max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); padding: 14px 16px 0; overscroll-behavior: contain; }
+  #whend { width: 100%; max-width: 100%; margin: auto 0 0; border-radius: 18px 18px 0 0; border-bottom: 0; max-height: calc(88dvh - env(safe-area-inset-top)); padding: 14px 16px 0; overscroll-behavior: contain; }
   #whend h2 { margin-bottom: 8px; }
   #whend #wtitle { height: 44px; }
   #whend p.sub { margin: 12px 0 6px; }
@@ -597,19 +597,27 @@ li.wlift .x, li.wlift .when { display: none; }
 
 /* Task sheet: rises and zooms in over a fading backdrop; sinks and fades out when it closes (app.js closeSheet) */
 #whent:focus { outline: none; }
-@keyframes sheetIn { from { opacity: 0; transform: translateY(48px) scale(.9); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
-@keyframes sheetOut { to { opacity: 0; transform: translateY(36px) scale(.94); } }
+/* Only transform and opacity move, so the phone's graphics chip runs them without waiting on the page. */
+@keyframes sheetIn { from { opacity: 0; transform: translateY(16px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes sheetOut { to { opacity: 0; transform: translateY(10px) scale(.98); } }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes fadeOut { to { opacity: 0; } }
-#whend[open] { animation: sheetIn .38s cubic-bezier(.16, 1, .3, 1); }
-#whend[open]::backdrop { animation: fadeIn .3s ease-out; }
-#whend.closing { animation: sheetOut .2s cubic-bezier(.5, 0, .75, 0) forwards; }
-#whend.closing::backdrop { animation: fadeOut .2s ease-in forwards; }
-@media (max-width: 600px) { /* a phone: comes up from lower down */
-  @keyframes sheetIn { from { opacity: 0; transform: translateY(90px) scale(.94); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
-  @keyframes sheetOut { to { opacity: 0; transform: translateY(70px) scale(.96); } }
+#whend[open] { animation: sheetIn .24s cubic-bezier(.2, .9, .3, 1); }
+#whend[open]::backdrop { animation: fadeIn .24s ease-out; }
+#whend.closing { animation: sheetOut .16s ease-in forwards; }
+#whend.closing::backdrop { animation: fadeOut .16s ease-in forwards; }
+@media (max-width: 600px) { /* a phone: an iOS-style sheet that slides up from the bottom edge and back down */
+  @keyframes sheetIn { from { transform: translateY(100%); } to { transform: none; } }
+  @keyframes sheetOut { from { transform: none; } to { transform: translateY(100%); } }
+  #whend[open] { animation: sheetIn .42s cubic-bezier(.32, .72, 0, 1); will-change: transform; }
+  #whend[open]::backdrop { animation: fadeIn .42s cubic-bezier(.32, .72, 0, 1); }
+  #whend.closing { animation: sheetOut .3s cubic-bezier(.32, .72, 0, 1) forwards; }
+  #whend.closing::backdrop { animation: fadeOut .3s cubic-bezier(.32, .72, 0, 1) forwards; }
 }
-@media (prefers-reduced-motion: reduce) { #whend[open], #whend[open]::backdrop, #whend.closing, #whend.closing::backdrop { animation: none; } }
+/* the right-click / swipe menu pops in like a native context menu */
+@keyframes qmIn { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
+#qm:not([hidden]) { animation: qmIn .16s cubic-bezier(.2, .9, .3, 1); transform-origin: top left; }
+@media (prefers-reduced-motion: reduce) { #whend[open], #whend[open]::backdrop, #whend.closing, #whend.closing::backdrop, #qm:not([hidden]), #whend .ss.open .sb { animation: none; } }
 
 /* Swipe a task (touch): the row slides over a strip; blue "Plan" on the left side, red "Delete" on the right */
 #list, ul.wtasks { position: relative; }
@@ -625,3 +633,19 @@ li.wlift .x, li.wlift .when { display: none; }
 #qm .qfoot { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border); }
 #qm .qdel { width: 100%; color: var(--red); }
 #qm .qdel:hover { background: color-mix(in srgb, var(--red) 12%, transparent); }
+
+/* Task details: Deadline, Repeat, Notes and Checklist fold away like Settings' sections; the header shows what is set */
+#whend .wsecs { margin-top: 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); overflow: hidden; } /* one grouped list, like iOS Settings */
+#whend .ss { margin: 0; border: 0; border-radius: 0; background: none; }
+#whend .ss + .ss { border-top: 1px solid var(--border); }
+#whend .sh { padding: 10px 12px; font-size: 14px; }
+#whend .sh .si { width: 18px; height: 18px; }
+#whend .sh .stt { max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#whend .sb { display: none; padding: 0 12px 12px; }
+#whend .ss.open .sb { display: block; animation: secIn .2s cubic-bezier(.2, .9, .3, 1); }
+@keyframes secIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+#whend .sb .row.when { margin-top: 0; }
+#whend .sb textarea { display: block; margin: 0; }
+#whend .sb #wcadd { margin: 6px 0 0; }
+#whend .sb .ci:first-child { margin-top: 0; }
+#whend .sh:active, .nav:active { background: var(--well); }
