@@ -327,7 +327,8 @@ li.sec.head .hc { padding: 6px 1px; color: var(--faint); font-size: 14px; width:
 
 /* phone: sheet fits the screen, tighter spacing, Cancel/Done stay pinned at the bottom */
 @media (max-width: 600px) {
-  #whend { width: 100%; max-width: 100%; margin: auto 0 0; border-radius: 18px 18px 0 0; border-bottom: 0; max-height: calc(88dvh - env(safe-area-inset-top)); padding: 14px 16px 0; overscroll-behavior: contain; }
+  /* --kb: the keyboard's height and --vvh: the visible height (app.js), so the sheet sits above the keyboard */
+  #whend { width: 100%; max-width: 100%; margin: auto 0 var(--kb, 0px); border-radius: 18px 18px 0 0; border-bottom: 0; max-height: calc(min(88dvh, var(--vvh, 100dvh) - 8px) - env(safe-area-inset-top)); padding: 14px 16px 0; overscroll-behavior: contain; }
   #whend h2 { margin-bottom: 8px; }
   #whend #wtitle { height: 44px; }
   #whend p.sub { margin: 12px 0 6px; }

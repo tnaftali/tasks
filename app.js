@@ -950,7 +950,7 @@ const SW_OPEN = 88; // how far the row stays open to show Delete
 let rs = null, openRow = null; // rs: the swipe in progress; openRow: { li, bg } showing Delete
 function swBg(li) { // the strip behind the row, in the row's own list
   const bg = Object.assign(document.createElement("div"), { className: "swbg" });
-  Object.assign(bg.style, { top: `${li.offsetTop}px`, left: `${li.offsetLeft}px`, width: `${li.offsetWidth}px`, height: `${li.offsetHeight}px` });
+  fitBg(bg, li);
   const plan = Object.assign(document.createElement("span"), { className: "swplan" }); plan.append(svg("upcoming"), "Plan");
   const del = Object.assign(document.createElement("button"), { type: "button", className: "swdel" }); del.append(svg("trash"), "Delete");
   del.onclick = (e) => { e.stopPropagation(); const x = li.querySelector(".x"); closeRow(true); x?.click(); };
@@ -958,7 +958,15 @@ function swBg(li) { // the strip behind the row, in the row's own list
   li.before(bg);
   return bg;
 }
-const slide = (li, x, animate) => { li.style.transition = animate ? "transform .22s cubic-bezier(.2, .9, .3, 1)" : "none"; li.style.transform = x ? `translateX(${x}px)` : ""; };
+// The strip matches the row exactly (fractional pixels), 1px inside top and bottom so it only ever shows at the sides.
+// Re-measured on every move, since a row can change height once a swipe starts.
+function fitBg(bg, li) {
+  const r = li.getBoundingClientRect(), p = (bg.offsetParent ?? li.offsetParent).getBoundingClientRect();
+  Object.assign(bg.style, { top: `${r.top - p.top + 1}px`, left: `${li.offsetLeft}px`, width: `${li.offsetWidth}px`, height: `${r.height - 2}px` });
+}
+const slide = (li, x, animate) => {
+  const bg = li.previousElementSibling;
+  if (bg?.classList.contains("swbg")) fitBg(bg, li); li.style.transition = animate ? "transform .22s cubic-bezier(.2, .9, .3, 1)" : "none"; li.style.transform = x ? `translateX(${x}px)` : ""; };
 function closeRow(now) {
   const r = openRow; openRow = null;
   if (!r) return;
@@ -1703,4 +1711,21 @@ if (navigator.serviceWorker) {
   };
   const mo = new MutationObserver(lock);
   for (const d of document.querySelectorAll("dialog")) mo.observe(d, { attributes: true, attributeFilter: ["open"] });
+}
+
+// Phone keyboard: iOS lays the keyboard over the page, so the details sheet (pinned to the bottom) would sit under it.
+// Track the visible area and lift the sheet above the keyboard; then bring the field being typed in into view.
+{
+  const vv = window.visualViewport;
+  const fit = () => {
+    const kb = Math.max(0, innerHeight - vv.height - vv.offsetTop);
+    document.documentElement.style.setProperty("--kb", `${Math.round(kb)}px`);
+    document.documentElement.style.setProperty("--vvh", `${Math.round(vv.height)}px`);
+  };
+  if (vv) { vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit); fit(); }
+  wd.addEventListener("focusin", (e) => {
+    if (!e.target.matches("input, textarea, select")) return;
+    const el = e.target;
+    setTimeout(() => el.scrollIntoView({ block: "center", behavior: "smooth" }), 350); // after the keyboard is up
+  });
 }
