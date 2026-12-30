@@ -649,3 +649,16 @@ li.wlift .x, li.wlift .when { display: none; }
 #whend .sb #wcadd { margin: 6px 0 0; }
 #whend .sb .ci:first-child { margin-top: 0; }
 #whend .sh:active, .nav:active { background: var(--well); }
+
+/* The date buttons (details sheet and quick menu) in the sidebar's colours: Today's yellow star, a purple moon,
+   an orange sun, Upcoming's red calendar; No date stays grey. Filled like the sidebar's icons. */
+:is(#whend, #qm) [data-d] svg { --ic: var(--muted); }
+:is(#whend, #qm) [data-d=today] svg { --ic: var(--c-today); }
+:is(#whend, #qm) [data-d=evening] svg { --ic: var(--c-board); }
+:is(#whend, #qm) [data-d=tomorrow] svg { --ic: var(--c-week); }
+:is(#whend, #qm) [data-d=monday] svg { --ic: var(--c-upcoming); }
+:is(#whend, #qm) [data-d] svg { stroke: var(--ic); }
+#whend .row.quick button[aria-pressed=true] svg { stroke: var(--ic); }
+:is(#whend, #qm) [data-d]:is([data-d=today], [data-d=evening], [data-d=monday]) svg { fill: var(--ic); }
+:is(#whend, #qm) [data-d=tomorrow] svg circle { fill: var(--ic); }
+:is(#whend, #qm) [data-d=monday] svg .cut { fill: none; stroke: var(--btnbg, var(--panel)); }

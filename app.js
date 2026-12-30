@@ -912,7 +912,7 @@ function applyWhen(date = $("wdate").value, ev) {
   if (date && unit) t.rep = { n, unit, mode: $("rmode").value }; else delete t.rep;
   touch(t); commit(); fillWhen(t);
 }
-const WICON = { today: "today", evening: "evening", tomorrow: "tomorrow", monday: "week", clear: "x" };
+const WICON = { today: "today", evening: "evening", tomorrow: "tomorrow", monday: "upcoming", clear: "x" }; // Next week: Upcoming's calendar, where the task will show
 document.querySelectorAll("[data-d]").forEach((b) => { // the sheet's buttons and the right-click menu's
   b.prepend(svg(WICON[b.dataset.d]));
   b.onclick = () => {
