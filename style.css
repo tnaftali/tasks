@@ -663,3 +663,20 @@ li.wlift .x, li.wlift .when { display: none; }
 :is(#whend, #qm) [data-d]:is([data-d=today], [data-d=evening], [data-d=monday]) svg { fill: var(--ic); }
 :is(#whend, #qm) [data-d=tomorrow] svg circle { fill: var(--ic); }
 :is(#whend, #qm) [data-d=monday] svg .cut { fill: none; stroke: var(--btnbg, var(--panel)); }
+
+/* Today's calendar: a card (open) or a pill (folded); times in the calendar's colour, all-day events get a tick */
+#list > li.calbox { display: block; min-height: 0; padding: 0; margin: 0 0 14px; background: none; }
+.calcard { position: relative; display: grid; gap: 2px; padding: 10px 40px 10px 14px; border-radius: 12px; background: var(--panel); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.calcard:active { background: color-mix(in srgb, var(--panel) 85%, var(--text)); }
+.calcard .chev { position: absolute; top: 12px; right: 12px; color: var(--faint); transform: rotate(-90deg); }
+:is(.calcard, .calpill) .chev { display: grid; }
+:is(.calcard, .calpill) .chev svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.calcard .cr { display: flex; align-items: baseline; gap: 8px; min-width: 0; font: 500 15px/1.4 var(--sans); color: var(--text); }
+.calcard .cr.past { opacity: .45; }
+:is(.calcard, .calpill) .tt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:is(.calcard, .calpill) .tm { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+:is(.calcard, .calpill) .tick { flex: none; align-self: center; width: 3px; height: 14px; border-radius: 2px; }
+.calpill { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; height: 32px; margin: 0; padding: 0 12px; border: 0; border-radius: 16px; background: var(--panel); color: var(--text); font: 500 14px var(--sans); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.calpill:active { background: color-mix(in srgb, var(--panel) 85%, var(--text)); }
+.calpill .more, .calpill .tt.done { flex: none; color: var(--faint); }
+.calpill .chev { color: var(--faint); transform: rotate(90deg); }

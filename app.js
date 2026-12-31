@@ -1393,19 +1393,43 @@ function evRow(o, d, td, up) {
   li.append(bar, Object.assign(document.createElement("span"), { className: "t", textContent: o.title }), Object.assign(document.createElement("span"), { className: "w", textContent: live ? (endsToday ? `Now · until ${hhmm(o.end)}` : "Now") : span(o, d) }));
   return li;
 }
-// Today: a foldable "Calendar" group on top. Folded, it says what is on now and what is next.
+// Today: the day's events in a card on top, times in each calendar's colour (like Things). Folded, a pill shows
+// what is on now or next. Nothing at all when the day has no events.
 function calBlock(td) {
   if (!calOn()) return [];
-  const evs = calDay(td), t = now(), timed = evs.filter((o) => !o.allDay);
-  const cur = timed.find((o) => o.start <= t && t < o.end), next = timed.find((o) => o.start > t);
-  const sum = !evs.length ? "Nothing today" : cur ? `Now: ${cur.title}${next ? `, then ${next.title} at ${hhmm(next.start)}` : ""}` : next ? `Next: ${next.title} at ${hhmm(next.start)}` : timed.length ? "Done for today" : "";
-  const shut = calShut || !evs.length;
-  const h = Object.assign(document.createElement("li"), { className: `calh${shut ? " shut" : ""}`, title: shut ? "Show events" : "Hide events" });
-  const ic = Object.assign(document.createElement("span"), { className: "ic" }); ic.append(svg("upcoming"));
-  const chev = Object.assign(document.createElement("span"), { className: "chev" }); chev.append(svg("chev"));
-  h.append(ic, "Calendar", Object.assign(document.createElement("span"), { className: "n", textContent: evs.length || "" }), ...(shut && sum ? [Object.assign(document.createElement("span"), { className: "sum", textContent: `· ${sum}` })] : []), ...(evs.length ? [chev] : []));
-  if (evs.length) h.onclick = () => { calShut = !calShut; saveUi(); render(); };
-  return [h, ...(shut ? [] : evs.map((o) => evRow(o, td, td))), Object.assign(document.createElement("li"), { className: "calend" })];
+  const evs = calDay(td);
+  if (!evs.length) return [];
+  const t = now(), timed = evs.filter((o) => !o.allDay), allDay = evs.filter((o) => o.allDay);
+  const el = (tag, className, text) => Object.assign(document.createElement(tag), { className, ...(text != null ? { textContent: text } : {}) });
+  const lead = (o, live) => {
+    if (o.allDay) { const i = el("i", "tick"); i.style.background = o.cal.color; return i; }
+    const s = el("span", "tm", hhmm(o.start) + (live ? " · now" : "")); s.style.color = o.cal.color; return s;
+  };
+  const li = el("li", "calbox"), chev = el("span", "chev"); chev.append(svg("chev"));
+  const toggle = () => { calShut = !calShut; saveUi(); render(); };
+  if (calShut) {
+    const cur = timed.find((o) => o.start <= t && t < o.end), next = timed.find((o) => o.start > t), f = cur ?? next;
+    const pill = el("button", "calpill"); pill.type = "button"; pill.title = "Show today's events";
+    if (f) {
+      const more = timed.filter((o) => o.start > (cur ? t : f.start) && o !== f).length;
+      pill.append(lead(f, f === cur), el("span", "tt", f.title), ...(more ? [el("span", "more", `+${more}`)] : []));
+    } else if (!timed.length) pill.append(lead(allDay[0]), el("span", "tt", allDay[0].title), ...(allDay.length > 1 ? [el("span", "more", `+${allDay.length - 1}`)] : []));
+    else pill.append(el("span", "tt done", "No more events today"));
+    pill.append(chev); pill.onclick = toggle;
+    li.append(pill);
+  } else {
+    const card = el("div", "calcard"); card.setAttribute("role", "button"); card.tabIndex = 0; card.title = "Hide events";
+    for (const o of evs) {
+      const live = !o.allDay && o.start <= t && t < o.end, past = !o.allDay && (o.end > o.start ? o.end <= t : o.start < t);
+      const r = el("div", `cr${past ? " past" : ""}`); r.title = o.cal.name;
+      r.append(lead(o, live), el("span", "tt", o.title));
+      card.append(r);
+    }
+    card.append(chev);
+    card.onclick = toggle; card.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } };
+    li.append(card);
+  }
+  return [li];
 }
 // Settings: one row per calendar (colour, name, status, remove) and a box to add one.
 function drawCals() {

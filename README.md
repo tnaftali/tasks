@@ -78,7 +78,7 @@ On football match days Spanish ISPs block Cloudflare IPs, so the app and the cap
 
 ## Calendars (optional)
 
-Show events from your calendars in Today (a foldable section on top) and Upcoming (under each day), read-only. Needs sync.
+Show events from your calendars in Today (a card on top, times in each calendar's colour; folded, a pill shows what is on now or next) and Upcoming (under each day), read-only. Needs sync.
 
 - In Google Calendar on a computer: Settings → pick a calendar → Integrate calendar → copy the **Secret address in iCal format**. Paste it under Settings → Calendars. Add as many as you like.
 - The links are secrets: anyone with one can read that calendar. They sync inside the encrypted blob, so the server stores them only encrypted.
